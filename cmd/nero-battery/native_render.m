@@ -9,6 +9,8 @@ static void chooseNumber(NSPopUpButton *popup,NSNumber *number){if(!number)retur
 @implementation NeroController(Render)
 - (void)render:(NSDictionary *)j connected:(BOOL)connected{
  if(self.window.visible&&self.selectedPanel==0)NeroRenderUSBPower(self);
+ BOOL native=[j[@"control_mode"] isEqual:@"native"];
+ for(NSView *card in self.chargePanel.arrangedSubviews){card.hidden=(card==self.nativeChargeCard)?!native:native;}
  self.connected=connected;self.lastStatus=j;
  NSDictionary *battery=NeroGet(j,@"observation.battery")?:@{},*power=NeroGet(j,@"observation.power")?:@{};
  NSInteger upper=[j[@"limit"]integerValue],lower=[j[@"lower_limit"]integerValue],target=[j[@"charge_target"]integerValue];
@@ -71,5 +73,26 @@ static void chooseNumber(NSPopUpButton *popup,NSNumber *number){if(!number)retur
  NeroValue(self,@"power-support",NeroGet(j,@"power_mode.message")?:@"等待本机电源模式支持信息。");
  if(!self.loaded){self.sleepStopCharge.state=[NeroGet(j,@"preferences.sleep.stop_charging")boolValue];self.sleepUntilLimit.state=[NeroGet(j,@"preferences.sleep.until_limit")boolValue];self.sleepPauseLid.state=[NeroGet(j,@"preferences.sleep.pause_on_lid")boolValue];chooseNumber(self.sleepMaximum,NeroGet(j,@"preferences.sleep.max_minutes"));chooseNumber(self.sleepFloor,NeroGet(j,@"preferences.sleep.floor"));}
  NSString *sleep=NeroGet(j,@"sleep.reason")?:@"正常睡眠";NSDate *end=NeroDate(NeroGet(j,@"sleep.until"));if([NeroGet(j,@"sleep.active")boolValue]&&end)sleep=[sleep stringByAppendingFormat:@" · 最晚 %@ 结束",[clock stringFromDate:end]];NeroValue(self,@"sleep-state",sleep);self.controls[@40].enabled=connected;self.controls[@41].enabled=connected&&plugged;self.controls[@42].enabled=connected&&([NeroGet(j,@"sleep.active")boolValue]||[NeroGet(j,@"sleep.release_pending")boolValue]);self.loaded=YES;
+ self.ruleAction.menu.autoenablesItems=NO;
+ for(NSMenuItem *item in self.ruleAction.itemArray){
+  NSInteger index=[self.ruleAction indexOfItem:item];
+  item.enabled=!native || index==0 || index==6 || index==7;
+ }
+ self.ruleLimit.menu.autoenablesItems=NO;
+ for(NSMenuItem *item in self.ruleLimit.itemArray){item.enabled=!native||[j[@"native_limits"] containsObject:@(item.title.integerValue)];}
+ for(NSButton *button in self.navigation){
+  button.enabled=!native || (button.tag!=2 && button.tag!=6);
+  button.toolTip=button.enabled?nil:@"本机由 macOS 控制充电，此操作需要直接充电开关";
+ }
+ if(native){
+  if(self.selectedPanel==2 || self.selectedPanel==6)[self navigate:self.navigation.firstObject];
+  for(NSControl *control in self.controls.allValues)control.enabled=NO;
+  self.controls[@20].enabled=YES;self.controls[@21].enabled=[NeroGet(j,@"power_mode.supported")boolValue];self.controls[@22].enabled=YES;
+  self.menuFull.enabled=NO;self.menuStop.enabled=NO;self.quickLimit.enabled=YES;
+  NeroValue(self,@"native-limit",[NSString stringWithFormat:@"当前设置：%ld%%",upper]);
+  self.connection.stringValue=@"后台已连接 · 系统限充";
+  NSString *caption=[NSString stringWithFormat:@"macOS 充电上限 %ld%% · 恢复充电由系统决定。",upper];
+  NeroValue(self,@"strategy",caption);self.menuStatus.title=caption;
+ }
 }
 @end

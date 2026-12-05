@@ -9,9 +9,11 @@ import (
 
 	"github.com/charlie0129/batt/pkg/calibration"
 	"github.com/charlie0129/batt/pkg/powerinfo"
+	"github.com/charlie0129/batt/pkg/powerui"
 )
 
 type localService struct {
+	nativeSlider *powerui.SystemSlider
 	sleep        localSleepState
 	d            *Daemon
 	rawSMC       SMC

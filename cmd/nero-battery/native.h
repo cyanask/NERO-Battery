@@ -22,6 +22,8 @@ void NeroRenderUSBPower(NeroController *controller);
 
 @interface NeroController : NSObject <NSApplicationDelegate,NSWindowDelegate,NSMenuDelegate>
 @property NeroGauge *gauge;
+@property NSStackView *chargePanel;
+@property NSBox *nativeChargeCard;
 @property NSTextField *pageTitle;
 @property NSButton *sleepStopCharge;
 @property NSButton *sleepUntilLimit;

@@ -71,7 +71,7 @@ void NeroSend(NSInteger action,id value){
  self.menuFull=[[NSMenuItem alloc]initWithTitle:@"临时充到 100%" action:@selector(act:) keyEquivalent:@""];self.menuFull.target=self;self.menuFull.tag=2;[statusMenu addItem:self.menuFull];self.menuStop=[[NSMenuItem alloc]initWithTitle:@"停止手动放电" action:@selector(act:) keyEquivalent:@""];self.menuStop.target=self;self.menuStop.tag=5;[statusMenu addItem:self.menuStop];statusMenu.delegate=self;self.statusItem.menu=statusMenu;
  [self.window center];[self show:nil];[self updateUIRefreshTimer];[self refresh:nil];
 }
-- (void)show:(id)sender{[self.window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];self.connection.stringValue=@"正在刷新本机状态…";[self updateUIRefreshTimer];[self refresh:nil];}
+- (void)show:(id)sender{[self.window makeKeyAndOrderFront:nil];[NSApp activateIgnoringOtherApps:YES];if(!self.loaded)self.connection.stringValue=@"正在刷新本机状态…";[self updateUIRefreshTimer];[self refresh:nil];}
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible{[self show:nil];return YES;}
 - (void)navigate:(NSButton *)sender{self.selectedPanel=sender.tag;for(NSInteger i=0;i<self.panels.count;i++)self.panels[i].hidden=i!=sender.tag;for(NSButton *button in self.navigation){BOOL selected=button.tag==sender.tag;button.state=selected?NSControlStateValueOn:NSControlStateValueOff;button.layer.backgroundColor=(selected?[NeroAccent() colorWithAlphaComponent:.15]:NSColor.clearColor).CGColor;button.contentTintColor=NSColor.labelColor;}if(sender.tag==3)[self historyChanged:nil];if(sender.tag==5&&self.connected)NeroSend(23,nil);}
 // The controller keeps charging independently. UI polling only runs while used.

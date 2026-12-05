@@ -50,6 +50,8 @@ func sendAction(action int, body string) ([]byte, error) {
 	switch action {
 	case 1:
 		method, path = "PUT", "/band"
+	case 24:
+		method, path = "PUT", "/limit"
 	case 2:
 		path = "/charge-once/full"
 	case 3:
@@ -256,6 +258,8 @@ func actionError(err error) string {
 		return "充电范围已保存；当前保护规则暂停执行，条件恢复后再应用。"
 	case strings.HasPrefix(e, "limit saved, but"):
 		return "充电范围已保存，硬件状态尚未确认；请查看最新状态。"
+	case strings.Contains(e, "macOS") || strings.Contains(e, "MCL"):
+		return "系统未确认上限，请在系统设置的电池页面核对。"
 	case strings.Contains(e, "safety data"):
 		return "保护数据未更新，受控充电保持暂停。"
 	case strings.Contains(e, "sleep protection"):

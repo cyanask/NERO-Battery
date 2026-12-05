@@ -133,7 +133,7 @@ func maintain(mode, release string, a account) (result error) {
 	if e = json.Unmarshal(probe, &caps); e != nil {
 		return e
 	}
-	if !caps.ReadOnly || caps.Mode != "legacy" || !caps.Adapter {
+	if !caps.ReadOnly || !(caps.Mode == "native" || (caps.Mode == "legacy" && caps.Adapter)) {
 		return errors.New("unsupported firmware; no charging control was started")
 	}
 	loaded, e := serviceLoaded()

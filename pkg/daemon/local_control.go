@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -216,8 +217,23 @@ func RunLocalControl(ctx context.Context) (runErr error) {
 	if _, err := powerinfo.ReadObservation(); err != nil {
 		return err
 	}
+	s := smc.New()
+	if err := s.Open(); err != nil {
+		return err
+	}
+	mode, slider, err := LocalChargeBackend(s)
+	if err != nil {
+		s.Close()
+		return fmt.Errorf("charge control preflight: %w", err)
+	}
+	if mode == compatibility.ChargeControlNative {
+		defer s.Close()
+		return runSystemSlider(ctx, p, s, slider)
+	}
+
 	c, err := config.NewFile(filepath.Join(LocalStateDir, "control.json"))
 	if err != nil {
+		s.Close()
 		return err
 	}
 	// Only the limit persists. Never resume unattended discharge or a full
@@ -241,18 +257,10 @@ func RunLocalControl(ctx context.Context) (runErr error) {
 	c.ClearAdapterDisableTimer()
 	c.ClearChargeOnceTarget()
 	if err := c.Save(); err != nil {
-		return err
-	}
-	s := smc.New()
-	if err := s.Open(); err != nil {
+		s.Close()
 		return err
 	}
 	d := New(c, darwinSystem(s))
-	// Read-only hardware probe first. Do not fall back to adapter cycling.
-	if s.ChargeControlMode() != compatibility.ChargeControlLegacy || !s.IsAdapterControlCapable() {
-		s.Close()
-		return errors.New("this firmware does not support the required direct charge/adapter controls")
-	}
 	if err := d.start(LocalStateDir); err != nil {
 		s.Close()
 		return err

@@ -38,7 +38,13 @@ static void metricRow(NeroController *o,NSStackView *stack,NSArray *keys,NSArray
  metricRow(self,s,@[@"voltage",@"battery-current",@"adapter-electrical"],@[@"电池电压",@"电池电流",@"适配器电压 / 电流"]);
 }
 - (void)buildCharging{
- NSStackView *root=[self newPanel];NSStackView *s=NeroCard(root);NeroSection(s,@"充电上下限",@"电量达到上限时停止充电，下降到恢复电量时再充。设置在后台重启后保留。");
+ NSStackView *root=[self newPanel];self.chargePanel=root;
+ NSStackView *systemCard=NeroCard(root);self.nativeChargeCard=(NSBox *)root.arrangedSubviews.lastObject;
+ NeroSection(systemCard,@"macOS 充电上限",@"选择上限后由 macOS 管理充电。此模式可使用定时限充，附加热保护、睡眠充电控制和校准需要旧版充电开关。");
+ [systemCard addArrangedSubview:valueLabel(self,@"native-limit",17)];
+ [systemCard addArrangedSubview:[NSButton buttonWithTitle:@"选择充电上限…" target:self action:@selector(showLimitPopover:)]];
+ self.nativeChargeCard.hidden=YES;
+ NSStackView *s=NeroCard(root);NeroSection(s,@"充电上下限",@"电量达到上限时停止充电，下降到恢复电量时再充。设置在后台重启后保留。");
  self.limit=NeroPopup(percentItems(50,100,5),9);self.gap=NeroPopup(@[@"低 2 个百分点",@"低 3 个百分点",@"低 5 个百分点",@"低 10 个百分点"],0);
  self.limit.target=self;self.limit.action=@selector(dirty:);self.limit.tag=1;self.gap.target=self;self.gap.action=@selector(dirty:);self.gap.tag=1;
  self.limit.accessibilityLabel=@"充电上限";self.gap.accessibilityLabel=@"恢复充电间隔";

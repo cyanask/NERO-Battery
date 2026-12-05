@@ -14,7 +14,7 @@ import (
 func (s *localService) refreshRules(now time.Time) {
 	s.nextRules = map[string]time.Time{}
 	for _, r := range s.preferences.Schedules {
-		if !r.Enabled {
+		if !r.Enabled || !s.canSchedule(r) {
 			continue
 		}
 		spec, err := r.spec()
@@ -54,6 +54,12 @@ func (w *localActionResult) Write(b []byte) (int, error) {
 }
 
 func (s *localService) scheduledAction(rule localSchedule) error {
+	if !s.canSchedule(rule) {
+		return errors.New("operation unavailable in native mode")
+	}
+	if rule.Action == "limit" && s.nativeSlider != nil {
+		return s.nativeSlider.Apply(rule.Limit)
+	}
 	method, path, body := "POST", "", ""
 	switch rule.Action {
 	case "limit":
@@ -152,7 +158,7 @@ func (s *localService) runRules(now time.Time) {
 func (s *localService) reschedule(now time.Time, reason string) {
 	changed := false
 	for i, rule := range s.preferences.Schedules {
-		if !rule.Enabled {
+		if !rule.Enabled || !s.canSchedule(rule) {
 			continue
 		}
 		if due, ok := s.nextRules[rule.ID]; ok && !due.After(now) {

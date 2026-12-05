@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/charlie0129/batt/pkg/compatibility"
 	"github.com/charlie0129/batt/pkg/daemon"
 	"github.com/charlie0129/batt/pkg/powerinfo"
 	"github.com/charlie0129/batt/pkg/smc"
@@ -25,6 +26,14 @@ func main() {
 			log.Fatal(err)
 		}
 		defer s.Close()
+		mode, _, err := daemon.LocalChargeBackend(s)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if mode == compatibility.ChargeControlNative {
+			fmt.Println("macOS owns the charge limit; its current setting is preserved.")
+			return
+		}
 		if err := errors.Join(s.EnableAdapter(), s.EnableCharging()); err != nil {
 			log.Fatal(err)
 		}
@@ -45,7 +54,15 @@ func main() {
 			log.Fatal(err)
 		}
 		defer s.Close()
-		json.NewEncoder(os.Stdout).Encode(map[string]any{"read_only": true, "charge_control_mode": s.ChargeControlMode(), "adapter_control": s.IsAdapterControlCapable()})
+		mode, slider, err := daemon.LocalChargeBackend(s)
+		if err != nil {
+			log.Fatal(err)
+		}
+		result := map[string]any{"read_only": true, "charge_control_mode": mode, "adapter_control": s.IsAdapterControlCapable()}
+		if slider != nil {
+			result["native_limits"] = slider.Choices
+		}
+		json.NewEncoder(os.Stdout).Encode(result)
 		return
 	}
 	if len(os.Args) != 1 {

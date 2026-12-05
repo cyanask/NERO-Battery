@@ -1,8 +1,8 @@
 {
   "digest_format": "SHA256 of sorted (file SHA256 hex + NUL + relative path + LF), excluding SOURCE-INFO.json and Finder metadata",
-  "file_count": 732,
+  "file_count": 734,
   "go_toolchain": "go1.27.4",
   "schema": 1,
-  "snapshot_sha256": "960deb41a535d9bbb432a4180602739f0954ba9d2866f9aec2fa8bdde4992b68",
-  "version": "1.2.1"
+  "snapshot_sha256": "214f3eec19a1f95ce1640ca402f0db016ed3b636e213e6f1b22d6c9c7911f71c",
+  "version": "1.3.0"
 }

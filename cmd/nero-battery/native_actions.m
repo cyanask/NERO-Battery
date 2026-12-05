@@ -8,6 +8,14 @@ static BOOL confirm(NSString *title,NSString *body,NSString *accept){
 - (void)showLimitPopover:(id)sender{
  if(self.limitPopover.shown){[self.limitPopover performClose:sender];return;}
  if(!self.quickLimit.enabled)return;
+ if([self.lastStatus[@"control_mode"] isEqual:@"native"]){
+  NSMenu *menu=NSMenu.new;
+  for(NSNumber *value in self.lastStatus[@"native_limits"]){
+   NSMenuItem *item=[menu addItemWithTitle:[NSString stringWithFormat:@"%@%%",value] action:@selector(applySystemLimit:) keyEquivalent:@""];
+   item.target=self;item.representedObject=value;item.state=[value isEqual:self.lastStatus[@"limit"]]?NSControlStateValueOn:NSControlStateValueOff;
+  }
+  [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,0) inView:[sender isKindOfClass:NSButton.class]?sender:self.quickLimit];return;
+ }
  if(!self.limitPopover){
   self.limitPopover=NSPopover.new;self.limitPopover.behavior=NSPopoverBehaviorTransient;
   NSViewController *content=NSViewController.new;content.view=[[NSView alloc]initWithFrame:NSMakeRect(0,0,286,212)];
@@ -21,6 +29,11 @@ static BOOL confirm(NSString *title,NSString *body,NSString *accept){
   self.limitPopover.contentViewController=content;
  }
  self.limitSlider.integerValue=[self.lastStatus[@"limit"]integerValue];self.limitApply.enabled=self.quickLimit.enabled;[self previewLimit:nil];NSStackView *stack=(NSStackView *)self.limitPopover.contentViewController.view.subviews.firstObject;[self.limitPopover.contentViewController.view layoutSubtreeIfNeeded];self.limitPopover.contentSize=NSMakeSize(286,ceil(stack.fittingSize.height)+32);self.limitPopover.animates=!NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;[self.limitPopover showRelativeToRect:self.quickLimit.bounds ofView:self.quickLimit preferredEdge:NSRectEdgeMinY];
+}
+- (void)applySystemLimit:(NSMenuItem *)item{
+ if(self.connected && [self.lastStatus[@"control_mode"] isEqual:@"native"] && [self.lastStatus[@"native_limits"] containsObject:item.representedObject]){
+  self.feedback.stringValue=@"正在应用系统上限…";NeroSend(24,item.representedObject);
+ }
 }
 - (void)previewLimit:(id)sender{
  NSInteger upper=MAX(50,MIN(100,lround(self.limitSlider.doubleValue/5)*5));self.limitSlider.integerValue=upper;self.limitPreview.stringValue=[NSString stringWithFormat:@"%ld%%",upper];NSInteger gap=[self.lastStatus[@"limit"]integerValue]-[self.lastStatus[@"lower_limit"]integerValue];if(![@[@2,@3,@5,@10]containsObject:@(gap)])gap=2;self.limitHint.stringValue=[NSString stringWithFormat:@"低于 %ld%% 恢复充电 · 应用后生效",upper-gap];
